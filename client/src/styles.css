@@ -14040,3 +14040,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   background-image:none;
   box-shadow:none;
 }
+
+/* Bangladesh COD payment breakdown */
+.so-account-track-cod{margin:12px 0!important;padding:11px 12px;border:1px solid #d9c9ef;border-radius:10px;background:#f7f2fc;color:#291842!important;font-weight:700}
+.so-account-track-payment-note{padding:10px 12px;border-radius:9px;background:#fff7e9;color:#77511f!important;font-size:12px!important}
+.admin-order-cod-balance{padding:8px 9px;border-radius:8px;background:#f7f2fc}
+.admin-order-cod-balance span,.admin-order-cod-balance b{color:#291842!important;font-weight:700}
