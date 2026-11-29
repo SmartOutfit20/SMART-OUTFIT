@@ -217,3 +217,13 @@ The starter deliberately does not create a default administrator or expose a pub
 - Refund eligibility continues to require a delivered/returned order with a fully settled payment status, so an advance-only payment cannot be refunded as if the full order total had been collected.
 - Customer and Admin views now explain the verified advance amount and remaining COD balance. Legacy orders incorrectly marked paid before delivery are displayed with the correct advance-paid/COD-due explanation.
 - Added payment lifecycle unit tests and a refund regression assertion. MongoDB transaction and live delivery reconciliation still require staging verification.
+
+
+## Development increment: COD payment breakdown (2026-11-29)
+- Added one shared customer/admin payment breakdown helper for submitted advances, verified advances, expected COD after verification, and outstanding COD.
+- An unverified bKash/Nagad delivery-fee submission no longer reduces the verified COD balance shown in customer tracking or fulfilment documents.
+- Customer order tracking now displays advance verification and the separate COD balance, including a clear hold notice while advance verification is pending.
+- Admin order cards/details show the same derived balance; delivery slips warn staff not to dispatch while an advance is unverified.
+- Amounts are clamped to the order total and rounded to two decimal places. This is display/accounting logic only; it does not verify a payment or collect COD.
+- Automated storefront tests cover ordinary COD, pending/verified advances, legacy paid orders, delivery settlement, cancellation, non-COD payments, and amount bounds.
+- Live payment reconciliation and MongoDB staging verification remain outstanding.
