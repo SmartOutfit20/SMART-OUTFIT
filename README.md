@@ -227,3 +227,12 @@ The starter deliberately does not create a default administrator or expose a pub
 - Amounts are clamped to the order total and rounded to two decimal places. This is display/accounting logic only; it does not verify a payment or collect COD.
 - Automated storefront tests cover ordinary COD, pending/verified advances, legacy paid orders, delivery settlement, cancellation, non-COD payments, and amount bounds.
 - Live payment reconciliation and MongoDB staging verification remain outstanding.
+
+
+## Payment verification and COD settlement concurrency guard (2026-11-30)
+- Advance-payment approval/rejection now uses an atomic compare-and-set filter scoped to the original pending order, pending payment state, amount, transaction ID and unverified timestamp.
+- Rejection restores product/variant inventory and releases coupon usage only after the verification compare-and-set succeeds; the order update, stock restoration and coupon decrement remain in one MongoDB transaction.
+- Delivery workspace updates now compare the observed order and payment states before writing. The delivered status, COD payment settlement and one status-history event are stored in the same atomic order update.
+- Concurrent or stale staff requests receive HTTP 409 and must refresh; metadata-only courier/tracking edits do not alter payment state or append a status transition.
+- Added pure policy tests for verification filters/updates and delivery settlement updates. These tests do not simulate a real MongoDB race; replica-set concurrency and authenticated route tests remain required.
+- No payment provider was called and no COD collection was confirmed by this code change.

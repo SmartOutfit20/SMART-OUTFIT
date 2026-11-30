@@ -5,7 +5,7 @@ import { Order, Product, Coupon, Setting, ActivityLog } from '../models/index.js
 import { normalizeDeliveryAddress, deliveryAddressError, normalizeRequestedItems, calculateCouponDiscount, calculateDeliveryCharge } from '../services/checkoutRules.js'
 import { normalizeReturnRequest, normalizeReturnItems, assessReturnEligibility, normalizeReturnWindowDays, isGenericOrderStatusAllowed, buildReturnRequestCompareAndSetFilter, buildReturnRequestUpdate } from '../services/returnRules.js'
 import { isOrderStatusTransitionAllowed, getOrderStatusTransitionMessage } from '../services/orderStatusRules.js'
-import { getAdvancePaymentApprovalStatus, hasVerifiedAdvancePayment, getPaymentStatusAfterDelivery } from '../services/paymentStatusRules.js'
+import { hasVerifiedAdvancePayment, getPaymentStatusAfterDelivery, buildAdvancePaymentVerificationFilter, buildAdvancePaymentVerificationUpdate } from '../services/paymentStatusRules.js'
 import { normalizeCheckoutIdempotencyKey, createCheckoutFingerprint, createCheckoutOrderId } from '../services/checkoutIdempotency.js'
 
 const router = Router()
@@ -250,24 +250,23 @@ router.patch('/:id/advance-payment-verify', requirePermission('orders.verify_pay
       if (!order.advancePaymentTransactionId || !order.advancePaymentAmount) throw httpError('This order has no advance delivery payment to verify.', 409)
       if (order.status === 'cancelled') throw httpError('This order has already been cancelled.', 409)
       if (hasVerifiedAdvancePayment(order) || order.paymentStatus === 'paid') throw httpError('Advance payment has already been approved.', 409)
-      if (order.paymentStatus !== 'pending') throw httpError('This payment is not awaiting verification.', 409)
-      order.paymentStatus = getAdvancePaymentApprovalStatus(decision)
-      order.advancePaymentVerifiedAt = new Date()
-      order.advancePaymentVerifiedBy = req.user.sub
-      order.advancePaymentNote = String(req.body.note || '').trim().slice(0, 300)
-      order.statusHistory = order.statusHistory || []
-      if (decision === 'approve') {
-        order.status = 'confirmed'
-        order.statusHistory.push({ status: 'confirmed', note: 'Delivery charge advance payment manually verified and approved.', createdAt: new Date() })
-      } else {
-        order.status = 'cancelled'
-        order.cancellationReason = 'Advance delivery payment was not verified.'
-        order.statusHistory.push({ status: 'cancelled', note: order.cancellationReason, createdAt: new Date() })
+      if (order.paymentStatus !== 'pending' || order.status !== 'pending') throw httpError('This payment is no longer awaiting verification. Refresh the order before deciding.', 409)
+
+      const now = new Date()
+      const updated = await Order.findOneAndUpdate(
+        buildAdvancePaymentVerificationFilter(order),
+        buildAdvancePaymentVerificationUpdate({ decision, reviewerId: req.user.sub, note: req.body.note, now }),
+        { new: true, runValidators: true, session }
+      )
+      if (!updated) throw httpError('This payment was updated by another staff member. Refresh the order before continuing.', 409)
+
+      // Rejection restores inventory and coupon usage only after this request
+      // wins the compare-and-set. All writes commit or roll back together.
+      if (decision === 'reject') {
         await restockOrderItems(order, session)
         await releaseCouponUsage(order, session)
       }
-      await order.save({ session })
-      updatedOrder = order
+      updatedOrder = updated
     })
     res.json(updatedOrder)
     await recordOrderActivity(req,'advance_payment.'+decision,updatedOrder,{decision,paymentMethod:updatedOrder.advancePaymentMethod,status:updatedOrder.status})
