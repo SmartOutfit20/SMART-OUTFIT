@@ -5,7 +5,7 @@ import { Order, Product, Coupon, Setting, ActivityLog } from '../models/index.js
 import { normalizeDeliveryAddress, deliveryAddressError, normalizeRequestedItems, calculateCouponDiscount, calculateDeliveryCharge } from '../services/checkoutRules.js'
 import { normalizeReturnRequest, normalizeReturnItems, assessReturnEligibility, normalizeReturnWindowDays, isGenericOrderStatusAllowed, buildReturnRequestCompareAndSetFilter, buildReturnRequestUpdate } from '../services/returnRules.js'
 import { isOrderStatusTransitionAllowed, getOrderStatusTransitionMessage } from '../services/orderStatusRules.js'
-import { getAdvancePaymentApprovalStatus, hasVerifiedAdvancePayment, getPaymentStatusAfterDelivery } from '../services/paymentStatusRules.js'
+import { hasVerifiedAdvancePayment, getPaymentStatusAfterDelivery, buildAdvancePaymentVerificationFilter, buildAdvancePaymentVerificationUpdate } from '../services/paymentStatusRules.js'
 import { normalizeCheckoutIdempotencyKey, createCheckoutFingerprint, createCheckoutOrderId } from '../services/checkoutIdempotency.js'
 
 const router = Router()
