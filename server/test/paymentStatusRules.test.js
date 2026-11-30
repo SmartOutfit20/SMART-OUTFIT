@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import {
   getAdvancePaymentApprovalStatus,
   hasVerifiedAdvancePayment,
-  getPaymentStatusAfterDelivery
+  getPaymentStatusAfterDelivery,
+  buildAdvancePaymentVerificationFilter,
+  buildAdvancePaymentVerificationUpdate,
+  buildDeliveryStatusCompareAndSetFilter,
+  buildDeliveryStatusUpdate
 } from '../src/services/paymentStatusRules.js'
 
 test('verified advance delivery charge is recorded as partially paid, not fully paid', () => {
