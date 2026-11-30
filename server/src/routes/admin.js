@@ -6,7 +6,7 @@ import {getRolePermissions} from '../config/permissions.js'
 import {calculateRefundPlan,buildRefundCompareAndSetFilter,getReturnRefundableAmount} from '../services/refundRules.js'
 import {normalizeReturnReview,buildReturnReviewCompareAndSetFilter,buildReturnReviewUpdate,normalizeReturnRestockIndexes,calculateReturnProgress} from '../services/returnRules.js'
 import {isOrderStatusTransitionAllowed,getOrderStatusTransitionMessage} from '../services/orderStatusRules.js'
-import {getPaymentStatusAfterDelivery,buildDeliveryStatusCompareAndSetFilter,buildDeliveryStatusUpdate} from '../services/paymentStatusRules.js'
+import {buildDeliveryStatusCompareAndSetFilter,buildDeliveryStatusUpdate} from '../services/paymentStatusRules.js'
 import {User,Order,SupportTicket,Setting,Product,Review,VisitorDaily,ActivityLog} from '../models/index.js'
 const router=Router()
 const routeError=(message,status=400)=>Object.assign(new Error(message),{status})
