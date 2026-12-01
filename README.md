@@ -12,7 +12,7 @@ A Bangladesh-focused MERN fashion commerce starter with a React/Vite storefront,
 - Admin product/category CRUD, stock adjustments, order status and manual advance-payment verification, coupon management, customer access controls and store settings.
 
 ## Not yet live / requires configuration
-- The MongoDB replica-set concurrency integration suite is available but runs only when a dedicated test URI/database is configured; full browser end-to-end tests remain outstanding.
+- Full browser end-to-end tests remain outstanding; MongoDB concurrency integration tests run against an isolated ephemeral replica set in GitHub Actions.
 - Real bKash/Nagad/Rocket payment processing and server-side verification.
 - Pathao/Steadfast/RedX courier booking and tracking.
 - Cloudinary media uploads, email/SMS, Google OAuth, refunds, 2FA and scheduled backups.
@@ -239,9 +239,14 @@ The starter deliberately does not create a default administrator or expose a pub
 
 
 ## MongoDB replica-set concurrency integration tests
+
+Local example (after starting a disposable MongoDB replica set):
+```bash
+MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABASE=smart_outfit_test_local npm run test:integration
+```
 - Added an opt-in integration suite that exercises real MongoDB atomic compare-and-set behavior for concurrent advance-payment approvals and COD delivery settlement.
 - The suite also races two advance-payment rejections and verifies that variant inventory and coupon usage are restored exactly once, then forces a transaction abort to verify that order, stock and coupon writes roll back together.
 - Configure `MONGODB_TEST_URI` and `MONGODB_TEST_DATABASE` to run it with `npm run test:integration`. The database name must be `smart_outfit_test` or `smart_outfit_test_<suffix>`; the test refuses other database names and verifies replica-set/sharded transaction support before writing.
-- GitHub Actions runs the suite only when both repository secrets `MONGODB_TEST_URI` and `MONGODB_TEST_DATABASE` are configured. Without those secrets, normal unit tests/build still run and the integration job is skipped; this is not a live database verification.
-- The suite creates and deletes only its own uniquely identified test documents. Use a dedicated non-production MongoDB cluster/database and never point these variables at production.
+- GitHub Actions starts its own MongoDB 7.0 single-node replica set and runs the suite without production credentials or customer data.
+- The suite creates and deletes only its own uniquely identified test documents. Local runs should use a disposable non-production replica set and must never point these variables at production.
 
