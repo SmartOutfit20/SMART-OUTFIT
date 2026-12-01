@@ -12,7 +12,7 @@ A Bangladesh-focused MERN fashion commerce starter with a React/Vite storefront,
 - Admin product/category CRUD, stock adjustments, order status and manual advance-payment verification, coupon management, customer access controls and store settings.
 
 ## Not yet live / requires configuration
-- Full production end-to-end and concurrency tests against the live MongoDB Atlas database.
+- The MongoDB replica-set concurrency integration suite is available but runs only when a dedicated test URI/database is configured; full browser end-to-end tests remain outstanding.
 - Real bKash/Nagad/Rocket payment processing and server-side verification.
 - Pathao/Steadfast/RedX courier booking and tracking.
 - Cloudinary media uploads, email/SMS, Google OAuth, refunds, 2FA and scheduled backups.
@@ -236,3 +236,12 @@ The starter deliberately does not create a default administrator or expose a pub
 - Concurrent or stale staff requests receive HTTP 409 and must refresh; metadata-only courier/tracking edits do not alter payment state or append a status transition.
 - Added pure policy tests for verification filters/updates and delivery settlement updates. These tests do not simulate a real MongoDB race; replica-set concurrency and authenticated route tests remain required.
 - No payment provider was called and no COD collection was confirmed by this code change.
+
+
+## MongoDB replica-set concurrency integration tests
+- Added an opt-in integration suite that exercises real MongoDB atomic compare-and-set behavior for concurrent advance-payment approvals and COD delivery settlement.
+- The suite also races two advance-payment rejections and verifies that variant inventory and coupon usage are restored exactly once, then forces a transaction abort to verify that order, stock and coupon writes roll back together.
+- Configure `MONGODB_TEST_URI` and `MONGODB_TEST_DATABASE` to run it with `npm run test:integration`. The database name must be `smart_outfit_test` or `smart_outfit_test_<suffix>`; the test refuses other database names and verifies replica-set/sharded transaction support before writing.
+- GitHub Actions runs the suite only when both repository secrets `MONGODB_TEST_URI` and `MONGODB_TEST_DATABASE` are configured. Without those secrets, normal unit tests/build still run and the integration job is skipped; this is not a live database verification.
+- The suite creates and deletes only its own uniquely identified test documents. Use a dedicated non-production MongoDB cluster/database and never point these variables at production.
+
