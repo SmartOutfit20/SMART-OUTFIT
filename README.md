@@ -246,6 +246,7 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 ```
 - Added an opt-in integration suite that exercises real MongoDB atomic compare-and-set behavior for concurrent advance-payment approvals and COD delivery settlement.
 - The suite also races two advance-payment rejections and verifies that variant inventory and coupon usage are restored exactly once, then forces a transaction abort to verify that order, stock and coupon writes roll back together.
+- A second database-backed test loads two stale partial-return snapshots and confirms only one request can reserve the same remaining order quantity.
 - Configure `MONGODB_TEST_URI` and `MONGODB_TEST_DATABASE` to run it with `npm run test:integration`. The database name must be `smart_outfit_test` or `smart_outfit_test_<suffix>`; the test refuses other database names and verifies replica-set/sharded transaction support before writing.
 - GitHub Actions starts its own MongoDB 7.0 single-node replica set and runs the suite without production credentials or customer data.
 - The suite creates and deletes only its own uniquely identified test documents. Local runs should use a disposable non-production replica set and must never point these variables at production.
