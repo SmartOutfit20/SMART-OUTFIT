@@ -20,9 +20,13 @@ test('MongoDB permits only one concurrent reservation of the same remaining retu
   assert.match(databaseName, /^smart_outfit_test(?:_[a-z0-9-]+)?$/i, 'Use a dedicated smart_outfit_test database.')
 
   await mongoose.connect(mongoUri, { dbName: databaseName, serverSelectionTimeoutMS: 15000 })
-  const hello = await mongoose.connection.db.admin().command({ hello: 1 })
-  assert.ok(hello.setName || hello.msg === 'isdbgrid', 'A MongoDB replica set or sharded cluster is required.')
-
+  try {
+    const hello = await mongoose.connection.db.admin().command({ hello: 1 })
+    assert.ok(hello.setName || hello.msg === 'isdbgrid', 'A MongoDB replica set or sharded cluster is required.')
+  } catch (error) {
+    await mongoose.disconnect()
+    throw error
+  }
   let orderId
   t.after(async () => {
     try {
