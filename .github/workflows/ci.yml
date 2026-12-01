@@ -46,6 +46,3 @@ jobs:
         run: npm run test:integration
       - name: Build customer storefront
         run: npm run build
-      - name: Run MongoDB replica-set concurrency integration tests
-        if: ${{ env.MONGODB_TEST_URI != '' && env.MONGODB_TEST_DATABASE != '' }}
-        run: npm run test:integration
