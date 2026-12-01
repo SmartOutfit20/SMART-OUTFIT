@@ -31,6 +31,14 @@ test('MongoDB replica-set payment concurrency and transaction integration', {
     throw error
   }
 
+  try {
+    const hello = await mongoose.connection.db.admin().command({ hello: 1 })
+    assert.ok(hello.setName || hello.msg === 'isdbgrid', 'A MongoDB replica set or sharded cluster is required.')
+  } catch (error) {
+    await mongoose.disconnect()
+    throw error
+  }
+
   const ids = { orders: [], products: [], coupons: [] }
   const suffix = () => randomUUID().replace(/-/g, '')
   const addOrder = async overrides => {
