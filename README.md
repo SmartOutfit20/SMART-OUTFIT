@@ -12,7 +12,7 @@ A Bangladesh-focused MERN fashion commerce starter with a React/Vite storefront,
 - Admin product/category CRUD, stock adjustments, order status and manual advance-payment verification, coupon management, customer access controls and store settings.
 
 ## Not yet live / requires configuration
-- Full production end-to-end and concurrency tests against the live MongoDB Atlas database.
+- Full browser end-to-end tests remain outstanding; MongoDB concurrency integration tests run against an isolated ephemeral replica set in GitHub Actions.
 - Real bKash/Nagad/Rocket payment processing and server-side verification.
 - Pathao/Steadfast/RedX courier booking and tracking.
 - Cloudinary media uploads, email/SMS, Google OAuth, refunds, 2FA and scheduled backups.
@@ -236,3 +236,18 @@ The starter deliberately does not create a default administrator or expose a pub
 - Concurrent or stale staff requests receive HTTP 409 and must refresh; metadata-only courier/tracking edits do not alter payment state or append a status transition.
 - Added pure policy tests for verification filters/updates and delivery settlement updates. These tests do not simulate a real MongoDB race; replica-set concurrency and authenticated route tests remain required.
 - No payment provider was called and no COD collection was confirmed by this code change.
+
+
+## MongoDB replica-set concurrency integration tests
+
+Local example (after starting a disposable MongoDB replica set):
+```bash
+MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABASE=smart_outfit_test_local npm run test:integration
+```
+- Added an opt-in integration suite that exercises real MongoDB atomic compare-and-set behavior for concurrent advance-payment approvals and COD delivery settlement.
+- The suite also races two advance-payment rejections and verifies that variant inventory and coupon usage are restored exactly once, then forces a transaction abort to verify that order, stock and coupon writes roll back together.
+- A second database-backed test loads two stale partial-return snapshots and confirms only one request can reserve the same remaining order quantity.
+- Configure `MONGODB_TEST_URI` and `MONGODB_TEST_DATABASE` to run it with `npm run test:integration`. The database name must be `smart_outfit_test` or `smart_outfit_test_<suffix>`; the test refuses other database names and verifies replica-set/sharded transaction support before writing.
+- GitHub Actions starts its own MongoDB 7.0 single-node replica set and runs the suite without production credentials or customer data.
+- The suite creates and deletes only its own uniquely identified test documents. Local runs should use a disposable non-production replica set and must never point these variables at production.
+
