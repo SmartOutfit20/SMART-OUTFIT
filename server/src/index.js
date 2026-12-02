@@ -213,10 +213,16 @@ app.use((err, req, res, next) => {
   const status = err.status || (err.name === 'ValidationError' ? 400 : err.code === 11000 ? 409 : 500)
   res.status(status).json({ message: process.env.NODE_ENV === 'production' && status === 500 ? 'Something went wrong' : err.message })
 })
-const port = process.env.PORT || 5000
-if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
-  throw new Error('JWT_SECRET must be configured in production')
+export default app
+
+// Import the Express application without opening a listener or database connection
+// from integration tests. Production/development startup remains unchanged.
+if (process.env.SMART_OUTFIT_DISABLE_AUTO_START !== '1') {
+  const port = process.env.PORT || 5000
+  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET must be configured in production')
+  }
+  connectDB().then(() => app.listen(port, () => console.log(`SMART OUTFIT API and storefront listening on ${port}`))).catch(err => {
+    console.error('Startup failed:', err); process.exit(1)
+  })
 }
-connectDB().then(() => app.listen(port, () => console.log(`SMART OUTFIT API and storefront listening on ${port}`))).catch(err => {
-  console.error('Startup failed:', err); process.exit(1)
-})

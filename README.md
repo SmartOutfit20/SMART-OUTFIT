@@ -251,3 +251,12 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 - GitHub Actions starts its own MongoDB 7.0 single-node replica set and runs the suite without production credentials or customer data.
 - The suite creates and deletes only its own uniquely identified test documents. Local runs should use a disposable non-production replica set and must never point these variables at production.
 
+
+
+## Authenticated API integration tests (2026-12-02)
+- The Express application is now exported for test harnesses; set `SMART_OUTFIT_DISABLE_AUTO_START=1` before importing it to avoid opening a production listener or a second database connection. Normal development and production startup remain unchanged.
+- Added an HTTP-level integration suite that starts the real Express app against an isolated MongoDB replica-set database, creates short-lived bearer tokens, and exercises the actual authentication and order routes.
+- Coverage includes unauthenticated access, database-backed role resolution (a stale JWT claiming `super_admin` cannot elevate a customer), viewer read-only access, support-role payment-verification denial, and Admin advance-payment approval with duplicate-decision conflict handling.
+- Checkout tests require the real `Idempotency-Key` header, race two identical requests and assert a single persisted order/stock decrement, reject a changed payload under the same key, and race two customers for the final variant unit to prove the API does not oversell.
+- The API suite uses a separate `<MONGODB_TEST_DATABASE>_api` database and refuses a database name outside the `smart_outfit_test` namespace. It creates uniquely identified fixtures and removes them after the run.
+- Run together with the existing database suites using `npm run test:integration`. These tests exercise authenticated HTTP routes against an ephemeral CI replica set; they do not verify a live payment provider, courier, deployed Render service, or full browser checkout journey.
