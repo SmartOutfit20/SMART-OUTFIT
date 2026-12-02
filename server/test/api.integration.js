@@ -26,9 +26,14 @@ test('authenticated Express API integration: RBAC, checkout idempotency and stoc
   process.env.JWT_SECRET ||= 'smart-outfit-api-integration-only-secret-not-for-production'
   const { default: app } = await import('../src/index.js')
 
-  await mongoose.connect(mongoUri, { dbName: databaseName, serverSelectionTimeoutMS: 15000 })
-  const hello = await mongoose.connection.db.admin().command({ hello: 1 })
-  assert.ok(hello.setName || hello.msg === 'isdbgrid', 'A MongoDB replica set or sharded cluster is required.')
+  try {
+    await mongoose.connect(mongoUri, { dbName: databaseName, serverSelectionTimeoutMS: 15000 })
+    const hello = await mongoose.connection.db.admin().command({ hello: 1 })
+    assert.ok(hello.setName || hello.msg === 'isdbgrid', 'A MongoDB replica set or sharded cluster is required.')
+  } catch (error) {
+    await mongoose.disconnect().catch(() => {})
+    throw error
+  }
 
   const ids = { users: [], products: [], orders: [] }
   const settingKeys = ['deliveryCharge', 'insideDhakaDeliveryCharge', 'outsideDhakaDeliveryCharge', 'freeShippingThreshold', 'orderSequence']
@@ -176,6 +181,9 @@ test('authenticated Express API integration: RBAC, checkout idempotency and stoc
     const key = 'api-checkout-' + suffix()
     const options = { method: 'POST', token: customerToken, body, headers: { 'Idempotency-Key': key } }
     const responses = await Promise.all([request('/api/orders', options), request('/api/orders', options)])
+    for (const response of responses) {
+      if (response.data?.order?._id) ids.orders.push(new mongoose.Types.ObjectId(response.data.order._id))
+    }
     assert.deepEqual(responses.map(item => item.status).sort((a, b) => a - b), [200, 201])
     const orderIds = [...new Set(responses.map(item => String(item.data?.order?._id || '')))]
     assert.equal(orderIds.length, 1)
@@ -202,7 +210,6 @@ test('authenticated Express API integration: RBAC, checkout idempotency and stoc
     assert.equal(changedRetry.status, 409)
     const unchangedProduct = await Product.findById(product._id).lean()
     assert.equal(unchangedProduct.stock, 2, 'a changed-payload retry must not reserve stock')
-    ids.orders.push(new mongoose.Types.ObjectId(orderIds[0]))
   })
 
   await t.test('two customers racing for the last variant unit cannot oversell', async () => {
@@ -224,6 +231,9 @@ test('authenticated Express API integration: RBAC, checkout idempotency and stoc
       request('/api/orders', { method: 'POST', token: tokenFor(customerA), body, headers: { 'Idempotency-Key': 'stock-race-' + suffix() } }),
       request('/api/orders', { method: 'POST', token: tokenFor(customerB), body, headers: { 'Idempotency-Key': 'stock-race-' + suffix() } })
     ])
+    for (const response of responses) {
+      if (response.data?.order?._id) ids.orders.push(new mongoose.Types.ObjectId(response.data.order._id))
+    }
     assert.deepEqual(responses.map(item => item.status).sort((a, b) => a - b), [201, 409])
     const [savedProduct, orderCount] = await Promise.all([
       Product.findById(product._id).lean(),
