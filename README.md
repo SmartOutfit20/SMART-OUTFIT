@@ -260,3 +260,10 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 - Checkout tests require the real `Idempotency-Key` header, race two identical requests and assert a single persisted order/stock decrement, reject a changed payload under the same key, and race two customers for the final variant unit to prove the API does not oversell.
 - The API suite uses a separate `<MONGODB_TEST_DATABASE>_api` database and refuses a database name outside the `smart_outfit_test` namespace. It creates uniquely identified fixtures and removes them after the run.
 - Run together with the existing database suites using `npm run test:integration`. These tests exercise authenticated HTTP routes against an ephemeral CI replica set; they do not verify a live payment provider, courier, deployed Render service, or full browser checkout journey.
+
+
+## API readiness probe (2026-12-03)
+- `GET /api/health` now returns HTTP 200 only when the Mongoose connection is established; otherwise it returns HTTP 503 with a non-sensitive `not_ready` status.
+- This prevents a process with a missing or disconnected MongoDB database from being reported as ready for checkout/order traffic.
+- Added unit coverage for connected, disconnected, connecting and disconnecting states.
+- Configure the hosting platform's health-check path as `/api/health`. This is a readiness probe, not a full synthetic checkout test; verify the deployed endpoint after each release.
