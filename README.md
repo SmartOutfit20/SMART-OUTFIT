@@ -267,3 +267,8 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 - This prevents a process with a missing or disconnected MongoDB database from being reported as ready for checkout/order traffic.
 - Added unit coverage for connected, disconnected, connecting and disconnecting states.
 - Configure the hosting platform's health-check path as `/api/health`. This is a readiness probe, not a full synthetic checkout test; verify the deployed endpoint after each release.
+
+## HTTP database readiness integration test (2026-12-05)
+- Added an opt-in HTTP integration test for `GET /api/health` against an isolated MongoDB replica-set database.
+- The test starts the real Express application, confirms HTTP 200 while Mongoose is connected, disconnects MongoDB while the HTTP listener remains available, and confirms HTTP 503 afterward.
+- It also asserts the response contains only the documented non-sensitive fields. The test uses the existing `npm run test:integration` wildcard and the isolated `smart_outfit_test_<suffix>_health` database namespace; it does not use production data or alter hosting configuration.
