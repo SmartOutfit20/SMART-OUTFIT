@@ -272,3 +272,9 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 - Added an opt-in HTTP integration test for `GET /api/health` against an isolated MongoDB replica-set database.
 - The test starts the real Express application, confirms HTTP 200 while Mongoose is connected, disconnects MongoDB while the HTTP listener remains available, and confirms HTTP 503 afterward.
 - It also asserts the response contains only the documented non-sensitive fields. The test uses the existing `npm run test:integration` wildcard and the isolated `smart_outfit_test_<suffix>_health` database namespace; it does not use production data or alter hosting configuration.
+
+
+## Storefront browser smoke tests (2026-12-07)
+- Added Playwright browser coverage for the API-backed shop catalogue: product rendering, BDT price display, and category-filter query propagation.
+- CI installs Chromium and runs the browser suite against the Vite development server with isolated mocked catalogue/storefront API responses. These tests verify customer storefront rendering and request wiring; they do not claim live database, payment, or courier integration.
+- Run locally with `npm install`, `npx playwright install chromium`, then `npm run test:e2e`.

@@ -46,3 +46,7 @@ jobs:
         run: npm run test:integration
       - name: Build customer storefront
         run: npm run build
+      - name: Install Chromium for browser smoke tests
+        run: npx playwright install --with-deps chromium
+      - name: Run customer storefront browser tests
+        run: npm run test:e2e
