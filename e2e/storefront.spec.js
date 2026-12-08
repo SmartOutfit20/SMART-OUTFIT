@@ -21,9 +21,10 @@ test.beforeEach(async ({ page }) => {
 test('shop renders API-backed catalogue product and BDT price', async ({ page }) => {
   await page.goto('/shop')
   await expect(page.getByRole('heading', { name: 'SHOP ALL' })).toBeVisible()
-  await expect(page.getByText('E2E Cotton Panjabi')).toBeVisible()
+  const productLink = page.locator('a.product-name').filter({ hasText: 'E2E Cotton Panjabi' }).first()
+  await expect(productLink).toBeVisible()
   await expect(page.getByText('৳1,250')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'কার্টে যোগ করুন' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'কার্টে যোগ করুন' }).first()).toBeVisible()
 })
 
 test('category filter requests the selected API category', async ({ page }) => {
@@ -35,5 +36,5 @@ test('category filter requests the selected API category', async ({ page }) => {
   await page.goto('/shop')
   await page.getByRole('button', { name: 'Panjabi', exact: true }).click()
   await expect.poll(() => requestedCategory).toBe('panjabi')
-  await expect(page.getByText('E2E Cotton Panjabi')).toBeVisible()
+  await expect(page.locator('a.product-name').filter({ hasText: 'E2E Cotton Panjabi' }).first()).toBeVisible()
 })
