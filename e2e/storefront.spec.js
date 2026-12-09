@@ -23,7 +23,7 @@ test('shop renders API-backed catalogue product and BDT price', async ({ page })
   await expect(page.getByRole('heading', { name: 'SHOP ALL' })).toBeVisible()
   const productLink = page.locator('a.product-name').filter({ hasText: 'E2E Cotton Panjabi' }).first()
   await expect(productLink).toBeVisible()
-  await expect(page.getByText('৳1,250')).toBeVisible()
+  await expect(productLink.locator('xpath=..').locator('..').locator('.product-bottom b')).toHaveText('৳1,250')
   await expect(page.getByRole('button', { name: 'কার্টে যোগ করুন' }).first()).toBeVisible()
 })
 
