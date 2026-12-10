@@ -278,3 +278,9 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 - Added Playwright browser coverage for the API-backed shop catalogue: product rendering, BDT price display, and category-filter query propagation.
 - CI installs Chromium and runs the browser suite against the Vite development server with isolated mocked catalogue/storefront API responses. These tests verify customer storefront rendering and request wiring; they do not claim live database, payment, or courier integration.
 - Run locally with `npm install`, `npx playwright install chromium`, then `npm run test:e2e`.
+
+
+## Customer product and cart browser coverage (2026-12-10)
+- Added a stable `data-testid="product-card"` hook to catalogue cards for resilient Playwright assertions.
+- Extended isolated browser coverage to verify product-detail API loading, selected size/colour state, add-to-cart, cart persistence across navigation, and quantity/line-total updates in BDT.
+- These browser tests use mocked API responses and local browser storage; they do not represent a live MongoDB checkout, payment authorization, or courier booking.
