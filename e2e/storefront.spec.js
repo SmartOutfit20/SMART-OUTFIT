@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 
 const product = {
-  _id: 'e2e-product-001', slug: 'e2e-cotton-panjabi', name: 'E2E Cotton Panjabi',
+  _id: '64b000000000000000000001', slug: 'e2e-cotton-panjabi', name: 'E2E Cotton Panjabi',
   price: 1250, stock: 8, sizes: ['M', 'L'], colors: ['Black'], images: [],
-  category: { _id: 'e2e-category-001', name: 'Panjabi', slug: 'panjabi' },
+  category: { _id: '64b000000000000000000002', name: 'Panjabi', slug: 'panjabi' },
   variantStocks: [{ size: 'M', color: 'Black', stock: 8 }], tags: ['New'], rating: 0, reviewCount: 0
 }
 
@@ -13,8 +13,8 @@ test.beforeEach(async ({ page }) => {
     if (url.pathname.endsWith('/products/facets')) return route.fulfill({ json: { sizes: [{ value: 'M', count: 1 }], colors: [{ value: 'Black', count: 1 }], minPrice: 1250, maxPrice: 1250 } })
     if (url.pathname.endsWith('/products/e2e-cotton-panjabi')) return route.fulfill({ json: product })
     if (url.pathname.endsWith('/products')) return route.fulfill({ json: { items: [product], total: 1, pages: 1, page: 1 } })
-    if (url.pathname.endsWith('/categories')) return route.fulfill({ json: [{ _id: 'e2e-category-001', name: 'Panjabi', slug: 'panjabi', isActive: true }] })
-    if (url.pathname.endsWith('/storefront')) return route.fulfill({ json: { categories: [], homepageBanners: [], shopBanners: [] } })
+    if (url.pathname.endsWith('/categories')) return route.fulfill({ json: [{ _id: '64b000000000000000000002', name: 'Panjabi', slug: 'panjabi', isActive: true }] })
+    if (url.pathname.endsWith('/storefront')) return route.fulfill({ json: { categories: [], homepageBanners: [], shopBanners: [], insideDhakaDeliveryCharge: 100, outsideDhakaDeliveryCharge: 130, freeShippingThreshold: 3000 } })
     return route.fulfill({ status: 404, json: { message: 'Not found in isolated browser test' } })
   })
 })
@@ -62,4 +62,28 @@ test('customer can choose a product variant and add it from product details', as
   await page.getByRole('button', { name: 'কার্টে যোগ করুন', exact: true }).click()
   await page.goto('/cart')
   await expect(page.locator('.cart-item').filter({ hasText: 'E2E Cotton Panjabi' })).toContainText('সাইজ: M')
+})
+
+test('Bangladesh checkout validates mobile and delivery address before payment step', async ({ page }) => {
+  await page.goto('/shop')
+  const productCard = page.getByTestId('product-card').filter({ hasText: 'E2E Cotton Panjabi' }).first()
+  await productCard.getByRole('button', { name: 'কার্টে যোগ করুন' }).click()
+  await page.goto('/checkout')
+
+  await page.getByLabel('আপনার পুরো নাম *').fill('Rahim Uddin')
+  const phone = page.getByLabel('মোবাইল নম্বর *')
+  await phone.fill('01234567890')
+  await page.getByLabel('বিভাগ *').selectOption('Dhaka')
+  await page.getByLabel('জেলা *').fill('Dhaka')
+  await page.getByLabel('উপজেলা / থানা *').fill('Dhanmondi')
+  await page.getByLabel('বিস্তারিত ঠিকানা *').fill('House 12, Road 5, Dhanmondi, Dhaka')
+
+  await page.getByRole('button', { name: 'পেমেন্টে যান' }).click()
+  await expect(phone).toHaveJSProperty('validity', expect.objectContaining({ patternMismatch: true }))
+  await expect(page.getByRole('heading', { name: 'ডেলিভারি ঠিকানা' })).toBeVisible()
+
+  await phone.fill('01712345678')
+  await page.getByRole('button', { name: 'পেমেন্টে যান' }).click()
+  await expect(page.getByRole('heading', { name: 'পেমেন্ট ও কুপন' })).toBeVisible()
+  await expect(page.getByText('৳100')).toBeVisible()
 })
