@@ -79,7 +79,7 @@ test('Bangladesh checkout validates mobile and delivery address before payment s
   await page.getByLabel('বিস্তারিত ঠিকানা *').fill('House 12, Road 5, Dhanmondi, Dhaka')
 
   await page.getByRole('button', { name: 'পেমেন্টে যান' }).click()
-  await expect(phone).toHaveJSProperty('validity', expect.objectContaining({ patternMismatch: true }))
+  await expect.poll(() => phone.evaluate(element => element.validity.patternMismatch)).toBe(true)
   await expect(page.getByRole('heading', { name: 'ডেলিভারি ঠিকানা' })).toBeVisible()
 
   await phone.fill('01712345678')
