@@ -85,5 +85,5 @@ test('Bangladesh checkout validates mobile and delivery address before payment s
   await phone.fill('01712345678')
   await page.getByRole('button', { name: 'পেমেন্টে যান' }).click()
   await expect(page.getByRole('heading', { name: 'পেমেন্ট ও কুপন' })).toBeVisible()
-  await expect(page.getByText('৳100')).toBeVisible()
+  await expect(page.getByRole('complementary').getByText('৳100', { exact: true })).toBeVisible()
 })
