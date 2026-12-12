@@ -284,3 +284,15 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 - Added a stable `data-testid="product-card"` hook to catalogue cards for resilient Playwright assertions.
 - Extended isolated browser coverage to verify product-detail API loading, selected size/colour state, add-to-cart, cart persistence across navigation, and quantity/line-total updates in BDT.
 - These browser tests use mocked API responses and local browser storage; they do not represent a live MongoDB checkout, payment authorization, or courier booking.
+
+
+## Bangladesh checkout address browser coverage (2026-12-11)
+- Added a Playwright browser scenario that moves a real storefront cart into the three-step checkout UI using isolated API mocks.
+- Verifies Bangladesh mobile format validation (11-digit `01[3-9]XXXXXXXX`), required division/district/upazila/address fields, and progression to the payment step only after a valid delivery address.
+- Uses a valid ObjectId-shaped fixture so the checkout UI does not reject the test cart as a non-purchasable preview item.
+- This test stops before order submission and does not claim authentication, order persistence, payment verification, or courier booking. Those require separate authenticated API/browser tests and staging credentials.
+
+
+## Checkout browser assertion hardening (2026-12-12)
+- Scoped the BDT delivery-fee assertion to the checkout order-summary complementary region, avoiding strict-mode ambiguity when the same amount appears in the form, fee explanation and summary.
+- This is a test-only selector correction; checkout pricing and UI behavior are unchanged.
