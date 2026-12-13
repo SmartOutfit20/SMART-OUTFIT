@@ -56,3 +56,23 @@ test('deterministic order IDs are valid, repeatable and customer-scoped', () => 
   assert.notEqual(createCheckoutOrderId('507f1f77bcf86cd799439014', key), id)
   assert.notEqual(createCheckoutOrderId(customer, 'checkout:attempt-124'), id)
 })
+
+test('fingerprints change for every customer delivery identity and location field', () => {
+  const baseline = createCheckoutFingerprint({ items, deliveryAddress: address })
+  for (const field of ['name', 'phone', 'division', 'district', 'upazila', 'address']) {
+    const changed = createCheckoutFingerprint({
+      items,
+      deliveryAddress: { ...address, [field]: address[field] + ' changed' }
+    })
+    assert.notEqual(changed, baseline, `changing deliveryAddress.${field} must invalidate a checkout replay`)
+  }
+})
+
+test('fingerprints ignore surrounding whitespace in delivery fields', () => {
+  const baseline = createCheckoutFingerprint({ items, deliveryAddress: address })
+  const padded = createCheckoutFingerprint({
+    items,
+    deliveryAddress: Object.fromEntries(Object.entries(address).map(([key, value]) => [key, `  ${value}  `]))
+  })
+  assert.equal(padded, baseline)
+})

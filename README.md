@@ -284,3 +284,9 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 - Added a stable `data-testid="product-card"` hook to catalogue cards for resilient Playwright assertions.
 - Extended isolated browser coverage to verify product-detail API loading, selected size/colour state, add-to-cart, cart persistence across navigation, and quantity/line-total updates in BDT.
 - These browser tests use mocked API responses and local browser storage; they do not represent a live MongoDB checkout, payment authorization, or courier booking.
+
+
+## Checkout replay fingerprint coverage (2026-12-13)
+- Added regression cases proving that changes to customer name, Bangladesh phone, division, district, upazila or detailed address produce a different checkout fingerprint, preventing an idempotency-key replay from silently reusing an order with changed delivery details.
+- Added a normalization check confirming surrounding whitespace does not create a different fingerprint.
+- These are unit-test additions; execution is pending CI and no live order or database operation is performed.
