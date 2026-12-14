@@ -210,6 +210,31 @@ test('authenticated Express API integration: RBAC, checkout idempotency and stoc
     assert.equal(changedRetry.status, 409)
     const unchangedProduct = await Product.findById(product._id).lean()
     assert.equal(unchangedProduct.stock, 2, 'a changed-payload retry must not reserve stock')
+
+    const changedAddress = {
+      ...body,
+      deliveryAddress: { ...body.deliveryAddress, district: 'Chattogram', upazila: 'Panchlaish' }
+    }
+    const changedAddressRetry = await request('/api/orders', {
+      method: 'POST',
+      token: customerToken,
+      body: changedAddress,
+      headers: { 'Idempotency-Key': key }
+    })
+    assert.equal(changedAddressRetry.status, 409, 'a replay with a changed Bangladesh delivery address must conflict')
+
+    const secondCustomer = await addUser('customer')
+    const sameKeyForAnotherCustomer = await request('/api/orders', {
+      method: 'POST',
+      token: tokenFor(secondCustomer),
+      body,
+      headers: { 'Idempotency-Key': key }
+    })
+    if (sameKeyForAnotherCustomer.data?.order?._id) ids.orders.push(new mongoose.Types.ObjectId(sameKeyForAnotherCustomer.data.order._id))
+    assert.equal(sameKeyForAnotherCustomer.status, 201, 'idempotency keys must be scoped to the authenticated customer')
+    assert.notEqual(String(sameKeyForAnotherCustomer.data.order._id), orderIds[0])
+    const finalProduct = await Product.findById(product._id).lean()
+    assert.equal(finalProduct.stock, 1, 'a different customer order must reserve exactly one additional unit')
   })
 
   await t.test('two customers racing for the last variant unit cannot oversell', async () => {
