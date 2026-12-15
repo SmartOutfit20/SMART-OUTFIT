@@ -269,6 +269,26 @@ test('authenticated Express API integration: RBAC, checkout idempotency and stoc
     assert.equal(orderCount, 1)
   })
 
+  await t.test('customers can only list and request returns for their own orders', async () => {
+    const ownOrder = await addAdvanceOrder(customer)
+    const otherCustomer = await addUser('customer')
+    const otherOrder = await addAdvanceOrder(otherCustomer)
+
+    const mine = await request('/api/orders/mine', { token: customerToken })
+    assert.equal(mine.status, 200)
+    assert.ok(Array.isArray(mine.data))
+    const listedIds = mine.data.map(order => String(order._id))
+    assert.ok(listedIds.includes(String(ownOrder._id)), 'the customer should see their own order')
+    assert.ok(!listedIds.includes(String(otherOrder._id)), 'the customer must not see another customer order')
+
+    const foreignReturn = await request('/api/orders/' + otherOrder._id + '/return-request', {
+      method: 'POST',
+      token: customerToken,
+      body: { reason: 'Customer attempted another account order' }
+    })
+    assert.equal(foreignReturn.status, 404, 'return requests must be scoped to the authenticated customer')
+  })
+
   await t.test('payment verification is permission-checked and duplicate decisions conflict', async () => {
     const order = await addAdvanceOrder(customer)
     const path = '/api/orders/' + order._id + '/advance-payment-verify'
