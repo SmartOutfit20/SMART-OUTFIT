@@ -284,3 +284,15 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 - Added a stable `data-testid="product-card"` hook to catalogue cards for resilient Playwright assertions.
 - Extended isolated browser coverage to verify product-detail API loading, selected size/colour state, add-to-cart, cart persistence across navigation, and quantity/line-total updates in BDT.
 - These browser tests use mocked API responses and local browser storage; they do not represent a live MongoDB checkout, payment authorization, or courier booking.
+
+
+## Checkout address replay API regression coverage (2026-12-14)
+- Extended the isolated authenticated Express/MongoDB API integration test to replay an existing customer's idempotency key with a changed Bangladesh delivery district/upazila and assert HTTP 409.
+- Verified the same opaque key used by a different authenticated customer creates a separate customer-scoped order rather than exposing or replaying the first customer's order.
+- The test also asserts the changed-address replay does not reserve extra inventory and the second customer's legitimate order reserves exactly one additional unit.
+- Run with `npm run test:integration` against a disposable MongoDB replica set using the documented `smart_outfit_test` database namespace. This is not a live production checkout or payment test.
+
+
+### 15 December 2026 — Customer order ownership regression coverage
+- Added authenticated API integration coverage proving `/api/orders/mine` excludes another customer's orders and a customer cannot submit a return request against another account's order.
+- Uses isolated MongoDB integration fixtures; requires the existing replica-set CI test environment. No production data or payment provider is used.
