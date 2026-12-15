@@ -291,3 +291,8 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 - Verified the same opaque key used by a different authenticated customer creates a separate customer-scoped order rather than exposing or replaying the first customer's order.
 - The test also asserts the changed-address replay does not reserve extra inventory and the second customer's legitimate order reserves exactly one additional unit.
 - Run with `npm run test:integration` against a disposable MongoDB replica set using the documented `smart_outfit_test` database namespace. This is not a live production checkout or payment test.
+
+
+### 15 December 2026 — Customer order ownership regression coverage
+- Added authenticated API integration coverage proving `/api/orders/mine` excludes another customer's orders and a customer cannot submit a return request against another account's order.
+- Uses isolated MongoDB integration fixtures; requires the existing replica-set CI test environment. No production data or payment provider is used.
