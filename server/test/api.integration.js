@@ -210,6 +210,27 @@ test('authenticated Express API integration: RBAC, checkout idempotency and stoc
     assert.equal(changedRetry.status, 409)
     const unchangedProduct = await Product.findById(product._id).lean()
     assert.equal(unchangedProduct.stock, 2, 'a changed-payload retry must not reserve stock')
+
+    const changedAddress = {
+      ...body,
+      deliveryAddress: { ...body.deliveryAddress, district: 'Chattogram', upazila: 'Panchlaish' }
+    }
+    const changedAddressRetry = await request('/api/orders', {
+      method: 'POST', token: customerToken, body: changedAddress,
+      headers: { 'Idempotency-Key': key }
+    })
+    assert.equal(changedAddressRetry.status, 409)
+
+    const secondCustomer = await addUser('customer')
+    const sameKeyForAnotherCustomer = await request('/api/orders', {
+      method: 'POST', token: tokenFor(secondCustomer), body,
+      headers: { 'Idempotency-Key': key }
+    })
+    if (sameKeyForAnotherCustomer.data?.order?._id) ids.orders.push(new mongoose.Types.ObjectId(sameKeyForAnotherCustomer.data.order._id))
+    assert.equal(sameKeyForAnotherCustomer.status, 201)
+    assert.notEqual(String(sameKeyForAnotherCustomer.data.order._id), orderIds[0])
+    const finalProduct = await Product.findById(product._id).lean()
+    assert.equal(finalProduct.stock, 1)
   })
 
   await t.test('two customers racing for the last variant unit cannot oversell', async () => {
@@ -242,6 +263,25 @@ test('authenticated Express API integration: RBAC, checkout idempotency and stoc
     assert.equal(savedProduct.stock, 0)
     assert.equal(savedProduct.variantStocks[0].stock, 0)
     assert.equal(orderCount, 1)
+  })
+
+  await t.test('customers can only list and request returns for their own orders', async () => {
+    const ownOrder = await addAdvanceOrder(customer)
+    const otherCustomer = await addUser('customer')
+    const otherOrder = await addAdvanceOrder(otherCustomer)
+
+    const mine = await request('/api/orders/mine', { token: customerToken })
+    assert.equal(mine.status, 200)
+    assert.ok(Array.isArray(mine.data))
+    const listedIds = mine.data.map(order => String(order._id))
+    assert.ok(listedIds.includes(String(ownOrder._id)))
+    assert.ok(!listedIds.includes(String(otherOrder._id)))
+
+    const foreignReturn = await request('/api/orders/' + otherOrder._id + '/return-request', {
+      method: 'POST', token: customerToken,
+      body: { reason: 'Customer attempted another account order' }
+    })
+    assert.equal(foreignReturn.status, 404)
   })
 
   await t.test('payment verification is permission-checked and duplicate decisions conflict', async () => {
