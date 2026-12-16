@@ -296,3 +296,9 @@ MONGODB_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' MONGODB_TEST_DATABA
 ## Checkout browser assertion hardening (2026-12-12)
 - Scoped the BDT delivery-fee assertion to the checkout order-summary complementary region, avoiding strict-mode ambiguity when the same amount appears in the form, fee explanation and summary.
 - This is a test-only selector correction; checkout pricing and UI behavior are unchanged.
+
+
+## Checkout replay and customer ownership regression coverage (2026-12-16)
+- Added unit coverage for every Bangladesh delivery identity/location field in checkout fingerprints and whitespace normalization.
+- Extended isolated authenticated Express/MongoDB integration coverage: changed-address replay returns HTTP 409, idempotency keys remain customer-scoped, rejected replay does not reserve stock, and customers can only list or request returns for their own orders.
+- Run `npm test` and `npm run test:integration` using the disposable MongoDB replica-set test configuration. No production order, payment, courier booking, or external notification is performed.
